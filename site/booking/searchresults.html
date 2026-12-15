@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Nocleg: wyniki wyszukiwania (atrapa)</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="hotels.js"></script>
+</head>
+<body>
+  <header><a href="index.html" style="color:#fff">← Nowe wyszukiwanie</a></header>
+  <main>
+    <h1 data-testid="results-header">Szukam…</h1>
+    <div class="layout">
+      <aside class="filters">
+        <fieldset data-filters-group="price"><legend>Twój budżet (za noc)</legend></fieldset>
+        <fieldset data-filters-group="class"><legend>Liczba gwiazdek</legend></fieldset>
+      </aside>
+      <section>
+        <p>Sortuj: <a href="#" data-testid="sort-price">Cena (od najniższej)</a></p>
+        <div id="results"><p class="loading">Ładowanie wyników…</p></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const place = (params.get('ss') || '').toLowerCase();
+    const nights = Math.max(1, Math.round((new Date(params.get('checkout')) - new Date(params.get('checkin'))) / 86400000) || 1);
+    const state = { prices: new Set(), stars: new Set(), sort: null };
+    const matching = HOTELS.filter(h => place.includes(h.city));
+
+    function addFilter(group, key, label) {
+      const item = document.createElement('label');
+      item.dataset.filtersItem = `${group}:${key}`;
+      item.innerHTML = `<input type="checkbox"> ${label}`;
+      item.querySelector('input').addEventListener('change', e => {
+        const set = group === 'price' ? state.prices : state.stars;
+        const value = group === 'price' ? key : key.split('=')[1];
+        e.target.checked ? set.add(value) : set.delete(value);
+        refresh();
+      });
+      document.querySelector(`[data-filters-group=${group}]`).appendChild(item);
+    }
+    PRICE_RANGES.forEach(r => addFilter('price', r.id, r.label));
+    [5, 4, 3, 2, 1].forEach(s => addFilter('class', `class=${s}`, STAR_LABELS[s]));
+
+    function visibleHotels() {
+      let list = matching.filter(h =>
+        (!state.prices.size || PRICE_RANGES.some(r => state.prices.has(r.id) && h.price >= r.min && h.price < r.max)) &&
+        (!state.stars.size || state.stars.has(String(h.stars))));
+      if (state.sort === 'price') list = [...list].sort((a, b) => a.price - b.price);
+      return list;
+    }
+
+    function render() {
+      const list = visibleHotels();
+      const label = params.get('ss') || '';
+      document.querySelector('[data-testid=results-header]').textContent =
+        list.length ? `${label}: ${list.length} obiektów znaleziono` : `${label}: brak wyników`;
+      const results = document.getElementById('results');
+      results.replaceChildren(...list.map(h => {
+        const card = document.createElement('div');
+        card.className = 'property';
+        card.dataset.testid = 'property-card';
+        card.innerHTML = `<h3 data-testid="title"></h3>
+          <div data-testid="rating-stars" aria-label="${STAR_LABELS[h.stars]}">${'★'.repeat(h.stars)}</div>
+          <div data-testid="price" data-price="${h.price}">${h.price} zł / noc, razem ${h.price * nights} zł</div>`;
+        card.querySelector('h3').textContent = h.name;
+        return card;
+      }));
+    }
+
+    // każda zmiana filtrów/sortowania przeładowuje listę z opóźnieniem, jak zapytanie do serwera
+    function refresh() {
+      document.getElementById('results').replaceChildren(Object.assign(document.createElement('p'),
+        { className: 'loading', textContent: 'Ładowanie wyników…' }));
+      setTimeout(render, 400);
+    }
+
+    document.querySelector('[data-testid=sort-price]').addEventListener('click', e => {
+      e.preventDefault(); state.sort = 'price'; refresh();
+    });
+    setTimeout(render, 500);
+  </script>
+</body>
+</html>
