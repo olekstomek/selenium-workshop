@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Zadanie 1: piosenka</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    .syllables button { font-size: 1.4rem; margin: .3rem; padding: .4rem 1rem; }
+    #typed { min-height: 1.5rem; font-size: 1.4rem; letter-spacing: .1rem; }
+  </style>
+</head>
+<body>
+  <h1>Ułóż tytuł popularnej piosenki</h1>
+  <p>Wciśnij sylaby w odpowiedniej kolejności, a potem wybierz język piosenki.</p>
+
+  <div class="syllables">
+    <button class="to">to</button>
+    <button class="ci">ci</button>
+    <button class="de">de</button>
+    <button class="ra">ra</button>
+    <button class="spa">spa</button>
+    <button class="ma">ma</button>
+  </div>
+  <p>Ułożone: <span id="typed"></span></p>
+
+  <label for="lang">Język:</label>
+  <select id="lang">
+    <option value="">-- wybierz --</option>
+    <option value="en">angielski</option>
+    <option value="es">hiszpański</option>
+    <option value="pt">portugalski</option>
+    <option value="it">włoski</option>
+  </select>
+
+  <script>
+    const typed = [];
+    document.querySelectorAll('.syllables button').forEach(button => {
+      button.addEventListener('click', () => {
+        typed.push(button.textContent);
+        document.getElementById('typed').textContent = typed.join('');
+      });
+    });
+
+    document.getElementById('lang').addEventListener('change', event => {
+      const correct = typed.join('') === 'despacito' && event.target.value === 'es';
+      // celowo z opóźnieniem: test musi poczekać na alert, a nie zakładać, że już jest
+      setTimeout(() => {
+        alert(correct ? new URL('2223.html', location.href).href : 'Niestety, spróbuj jeszcze raz');
+      }, 300);
+    });
+  </script>
+</body>
+</html>

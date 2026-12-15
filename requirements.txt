@@ -1,0 +1,2 @@
+selenium>=4.11  # Selenium Manager sam pobiera chromedriver (i Chrome for Testing, jeśli brak Chrome)
+pytest>=8

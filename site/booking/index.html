@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Nocleg: wyszukiwarka (atrapa)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header><h1>Znajdź nocleg</h1></header>
+  <main>
+    <form class="searchbox" action="searchresults.html" method="get">
+      <input name="ss" type="text" placeholder="Dokąd się wybierasz?" autocomplete="off" required>
+      <div class="dates" data-testid="searchbox-dates-container" tabindex="0">
+        <span data-testid="date-display">Zameldowanie — Wymeldowanie</span>
+      </div>
+      <input type="hidden" name="checkin">
+      <input type="hidden" name="checkout">
+      <button type="submit">Szukaj</button>
+
+      <div class="calendar" data-testid="calendar">
+        <button type="button" aria-label="Poprzedni miesiąc">‹</button>
+        <div class="months"></div>
+        <button type="button" aria-label="Następny miesiąc">›</button>
+      </div>
+    </form>
+  </main>
+
+  <script>
+    const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec',
+                    'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+    const form = document.querySelector('form');
+    const calendar = document.querySelector('.calendar');
+    const display = document.querySelector('[data-testid=date-display]');
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    let shown = new Date(today.getFullYear(), today.getMonth(), 1);
+    let checkin = null, checkout = null;
+
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    function monthTable(first) {
+      const table = document.createElement('table');
+      table.innerHTML = `<caption>${MONTHS[first.getMonth()]} ${first.getFullYear()}</caption>
+        <thead><tr><th>pn</th><th>wt</th><th>śr</th><th>cz</th><th>pt</th><th>so</th><th>nd</th></tr></thead>`;
+      const body = document.createElement('tbody');
+      let row = document.createElement('tr');
+      for (let i = 0; i < (first.getDay() + 6) % 7; i++) row.appendChild(document.createElement('td'));
+      for (let d = new Date(first); d.getMonth() === first.getMonth(); d.setDate(d.getDate() + 1)) {
+        const cell = document.createElement('td');
+        cell.textContent = d.getDate();
+        cell.dataset.date = iso(d);
+        if (d < today) cell.setAttribute('aria-disabled', 'true');
+        if (cell.dataset.date === checkin || cell.dataset.date === checkout) cell.classList.add('selected');
+        row.appendChild(cell);
+        if (row.children.length === 7) { body.appendChild(row); row = document.createElement('tr'); }
+      }
+      if (row.children.length) body.appendChild(row);
+      table.appendChild(body);
+      return table;
+    }
+
+    function render() {
+      const months = calendar.querySelector('.months');
+      months.replaceChildren(monthTable(shown), monthTable(new Date(shown.getFullYear(), shown.getMonth() + 1, 1)));
+      display.textContent = checkin ? `${checkin} — ${checkout || '?'}` : 'Zameldowanie — Wymeldowanie';
+      form.checkin.value = checkin || '';
+      form.checkout.value = checkout || '';
+    }
+
+    document.querySelector('[data-testid=searchbox-dates-container]').addEventListener('click', () => {
+      calendar.classList.toggle('open');
+      render();
+    });
+    calendar.querySelector('[aria-label="Następny miesiąc"]').addEventListener('click', () => {
+      shown = new Date(shown.getFullYear(), shown.getMonth() + 1, 1); render();
+    });
+    calendar.querySelector('[aria-label="Poprzedni miesiąc"]').addEventListener('click', () => {
+      shown = new Date(shown.getFullYear(), shown.getMonth() - 1, 1); render();
+    });
+    calendar.addEventListener('click', event => {
+      const cell = event.target.closest('td[data-date]');
+      if (!cell || cell.getAttribute('aria-disabled') === 'true') return;
+      if (!checkin || checkout || cell.dataset.date <= checkin) { checkin = cell.dataset.date; checkout = null; }
+      else { checkout = cell.dataset.date; calendar.classList.remove('open'); }
+      render();
+    });
+    form.addEventListener('submit', event => {
+      if (!checkin || !checkout) { event.preventDefault(); alert('Wybierz daty pobytu'); }
+    });
+  </script>
+</body>
+</html>

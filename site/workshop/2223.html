@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Zadanie 2: kuchnia</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    #recipe { font-size: 1.6rem; font-weight: bold; min-height: 2rem; }
+    #heating-control label { margin-right: 1rem; }
+    .ingredient { display: inline-block; padding: .6rem 1rem; margin: .3rem; border: 1px solid #999;
+                  border-radius: .4rem; cursor: grab; user-select: none; }
+    #pot { width: 220px; height: 120px; border: 3px dashed #555; border-radius: 0 0 60px 60px;
+           margin-top: 1rem; padding: .5rem; }
+  </style>
+</head>
+<body>
+  <h1>Ugotuj danie według przepisu</h1>
+  <p>Kolejny krok: <span id="recipe"></span></p>
+
+  <div id="heating-control">
+    <label><input type="radio" name="heat" value="low"> wolny ogień</label>
+    <label><input type="radio" name="heat" value="medium"> średni ogień</label>
+    <label><input type="radio" name="heat" value="high"> duży ogień</label>
+  </div>
+
+  <div id="ingredients">
+    <div class="ingredient" id="potato" draggable="true">ziemniak</div>
+    <div class="ingredient" id="carrot" draggable="true">marchewka</div>
+    <div class="ingredient" id="lettuce" draggable="true">sałata</div>
+    <div class="ingredient" id="meat" draggable="true">mięso</div>
+    <div class="ingredient" id="onion" draggable="true">cebula</div>
+  </div>
+
+  <div id="pot">garnek</div>
+
+  <script>
+    // Kroki i oczekiwana akcja. Żadne dwa kolejne kroki nie są identyczne, a kolejne kroki
+    // z ogniem muszą zmieniać temperaturę: radio wysyła "change" tylko przy zmianie wartości.
+    const STEPS = [
+      ['Gotuj na dużym ogniu', 'heat:high'],
+      ['Wrzuć mięso', 'add:meat'],
+      ['Gotuj na wolnym ogniu', 'heat:low'],
+      ['Wrzuć ziemniaka', 'add:potato'],
+      ['Wrzuć marchewkę', 'add:carrot'],
+      ['Gotuj na dużym ogniu', 'heat:high'],
+      ['Wrzuć sałatę', 'add:lettuce'],
+      ['Gotuj na wolnym ogniu', 'heat:low'],
+    ];
+    const DONE = 'Gotowe!';
+    const FAILED = 'Porażka!';
+    const recipe = document.getElementById('recipe');
+    let current = 0;
+    let busy = false;
+
+    function show() {
+      recipe.textContent = current < STEPS.length ? STEPS[current][0] : DONE;
+    }
+
+    function act(action) {
+      if (recipe.textContent === DONE || recipe.textContent === FAILED) return;
+      // akcja w trakcie "przechodzenia" do kolejnego kroku to też pomyłka
+      if (busy || action !== STEPS[current][1]) {
+        recipe.textContent = FAILED;
+        return;
+      }
+      busy = true;
+      current += 1;
+      // celowe opóźnienie: tekst kroku zmienia się dopiero po chwili, jak na prawdziwej stronie
+      setTimeout(() => { busy = false; show(); }, 400);
+    }
+
+    document.querySelectorAll('#heating-control input').forEach(input => {
+      input.addEventListener('change', () => act('heat:' + input.value));
+    });
+    document.querySelectorAll('.ingredient').forEach(item => {
+      item.addEventListener('dblclick', () => act('add:' + item.id));
+      item.addEventListener('dragstart', e => e.dataTransfer.setData('text/plain', item.id));
+    });
+    const pot = document.getElementById('pot');
+    pot.addEventListener('dragover', e => e.preventDefault());
+    pot.addEventListener('drop', e => { e.preventDefault(); act('add:' + e.dataTransfer.getData('text/plain')); });
+
+    setTimeout(show, 300);
+  </script>
+</body>
+</html>
