@@ -34,7 +34,8 @@
   <div id="pot">garnek</div>
 
   <script>
-    // Kroki i oczekiwana akcja. Żadne dwa kolejne kroki nie są identyczne.
+    // Kroki i oczekiwana akcja. Żadne dwa kolejne kroki nie są identyczne, a kolejne kroki
+    // z ogniem muszą zmieniać temperaturę: radio wysyła "change" tylko przy zmianie wartości.
     const STEPS = [
       ['Gotuj na dużym ogniu', 'heat:high'],
       ['Wrzuć mięso', 'add:meat'],

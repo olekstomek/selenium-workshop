@@ -43,6 +43,9 @@ class SearchForm(BasePage):
 
     def search(self) -> "ResultsPage":
         self.click(self.SUBMIT)
+        # Najpierw upewniamy się, że jesteśmy już na stronie wyników. Inaczej wait_loaded()
+        # mógłby przejść od razu na starej stronie, gdzie w ogóle nie ma ".loading".
+        self.wait.until(EC.url_contains(ResultsPage.PATH))
         return ResultsPage(self.driver, self.base_url).wait_loaded()
 
 
@@ -50,6 +53,7 @@ class ResultsPage(BasePage):
     PATH = "booking/searchresults.html"
     HEADER = (By.CSS_SELECTOR, "[data-testid='results-header']")
     CARD = (By.CSS_SELECTOR, "[data-testid='property-card']")
+    RESULTS_CONTENT = (By.CSS_SELECTOR, "#results > *")
     LOADING = (By.CSS_SELECTOR, "#results .loading")
     SORT_BY_PRICE = (By.CSS_SELECTOR, "[data-testid='sort-price']")
 
@@ -97,11 +101,18 @@ class ResultsPage(BasePage):
     def _reload_with(self, locator) -> "ResultsPage":
         """Klik (filtr/sortowanie) i czekanie, aż stara lista zniknie, a nowa się załaduje.
 
-        Bez staleness_of policzylibyśmy wyniki sprzed filtra.
+        Bez staleness_of policzylibyśmy wyniki sprzed filtra. Patrzymy na dowolny element
+        listy (kartę albo napis "Ładowanie"), a nie na pierwszą kartę, bo lista po
+        poprzednim filtrze może być pusta.
         """
-        first_card = self.visible(self.CARD)
+        self.wait_loaded()
+        old_content = self.driver.find_elements(*self.RESULTS_CONTENT)
         self.click(locator)
-        self.wait.until(EC.staleness_of(first_card))
+        if old_content:
+            self.wait.until(EC.staleness_of(old_content[0]))
+        else:
+            # pusta lista: nie ma czego obserwować, więc czekamy, aż strona zacznie przeładowanie
+            self.wait.until(EC.presence_of_element_located(self.LOADING))
         return self.wait_loaded()
 
 
@@ -115,9 +126,14 @@ class StarFilter:
 
 
 class PriceFilter:
+    LOWEST_RANGE = "0-400"  # id najniższego przedziału w atrapie (site/booking/hotels.js)
+
     def __init__(self, results: ResultsPage):
         self.results = results
 
-    def lowest(self) -> ResultsPage:
+    def select(self, range_id: str) -> ResultsPage:
         return self.results._reload_with(
-            (By.CSS_SELECTOR, "[data-filters-group='price'] [data-filters-item]:first-of-type input"))
+            (By.CSS_SELECTOR, f"[data-filters-item='price:{range_id}'] input"))
+
+    def lowest(self) -> ResultsPage:
+        return self.select(self.LOWEST_RANGE)
